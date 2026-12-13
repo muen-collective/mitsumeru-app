@@ -301,11 +301,50 @@ const slotsLibPath = join(
   harnessDir,
   'node_modules/@deepseek-ai/dsh-client-ui-slots/lib/index.js',
 )
+const slotsClientPath = join(
+  harnessDir,
+  'node_modules/@deepseek-ai/dsh-client-ui-slots/lib/client.js',
+)
 const serviceProblems = []
-if (!existsSync(slotsLibPath)) {
-  serviceProblems.push(`slots service not found at ${slotsLibPath} — cannot prove the registration path`)
-} else {
-  const { SlotCore } = await import(pathToFileURL(slotsLibPath).href)
+
+// 0.3.0-rc.1 changed the package shape: lib/index.js is now the host-only
+// `apply()` entry, while the client bundle (lib/client.js) is registered via
+// `window.__ModuleLoader__.load` and exports nothing when imported in Node.
+// The SlotCore implementation lives in the client bundle, so we extract it by
+// evaluating the factory body directly when the ESM import gives us nothing.
+async function loadSlotCore() {
+  // 0.2.x path: lib/index.js exported the full slots API.
+  const indexMod = existsSync(slotsLibPath)
+    ? await import(pathToFileURL(slotsLibPath).href)
+    : {}
+  if (indexMod.SlotCore) return indexMod.SlotCore
+
+  // 0.3.x path: extract from the module-loader client bundle.
+  if (!existsSync(slotsClientPath)) {
+    throw new Error(`neither ${slotsLibPath} nor ${slotsClientPath} found`)
+  }
+  const source = readFileSync(slotsClientPath, 'utf8')
+  const start = source.indexOf('factory:require=>{')
+  const end = source.lastIndexOf('return module.exports}});')
+  if (start < 0 || end < 0 || end <= start) {
+    throw new Error('client bundle is not in the expected module-loader wrapper shape')
+  }
+  const body = source.slice(start + 'factory:require=>{'.length, end + 'return module.exports'.length)
+  // The bundle body declares `var module={exports:{}}; var exports=module.exports;`
+  // internally. Passing our own `module` is shadowed by those `var` declarations,
+  // so we invoke with dummies and use the factory's own return value.
+  const factory = new Function('module', 'exports', 'require', body)
+  const extracted = factory({}, {}, (id) => {
+    throw new Error(`client bundle required external module during extraction: ${id}`)
+  })
+  if (!extracted || !extracted.SlotCore) {
+    throw new Error('extracted client bundle has no SlotCore export')
+  }
+  return extracted.SlotCore
+}
+
+try {
+  const SlotCore = await loadSlotCore()
   const childrenWithout = { ...children }
   delete childrenWithout[MARKER]
 
@@ -341,6 +380,8 @@ if (!existsSync(slotsLibPath)) {
   if (broken.definition?.children?.[MARKER] !== undefined) {
     serviceProblems.push('negative control failed: an A-only table still exposed the seam key')
   }
+} catch (error) {
+  serviceProblems.push(`could not load the slots service: ${error.message}`)
 }
 
 if (serviceProblems.length > 0) {
