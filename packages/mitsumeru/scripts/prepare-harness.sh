@@ -199,9 +199,10 @@ rm -rf "$OUT/node_modules/.bin" "$STAGE"
 # muen-plugins and vendored here so ensureProfile can symlink it into the profile
 # on first boot.
 #
-# SIX packages after the 2026-10-02 retirement. dsh-draw joined 2026-11-10 (a board
-# the agent reads — the person sketches, the tools return element summaries); it is the
-# only one here with an assets/ tree, copied by the loop below. Of the four Kun-parity QOL
+# FIVE packages after the 2026-10-02 retirement and the 2026-12-28 draw
+# retirement (founder: "it's not working, uninstall" — see RETIRED_PLUGINS in
+# src/main/harness.ts; its source stays in plugins/, it is simply no longer
+# vendered). Of the four Kun-parity QOL
 # plugins that joined the set at 0.2.1, dsh-turn-summary and dsh-codex-fold
 # were retired against the 0.2.0-rc.2 harness (codex-fold is redundant with the
 # native Work details feature; turn-summary shadows the native turn-process
@@ -218,7 +219,7 @@ rm -rf "$OUT/node_modules/.bin" "$STAGE"
 # seed module words — see the COMPATIBILITY note at the top of its
 # lib/client.tpl.js for the measured list and the one import that broke in
 # DSH Desktop 2.0.4.
-for pkg in dsh-brand-mitsumeru dsh-eva-theme dsh-white-label dsh-context-watchdog dsh-changes-card dsh-draw; do
+for pkg in dsh-brand-mitsumeru dsh-eva-theme dsh-white-label dsh-context-watchdog dsh-changes-card; do
   src="plugins/$pkg"
   [ -d "$src" ] || { echo "[FAIL] shipped plugin missing: $src"; exit 1; }
   dest="$OUT/node_modules/@muen/$pkg"

@@ -37,12 +37,6 @@ const SHIPPED_PLUGINS = [
   // composed in the order the dev profile ran them.
   '@muen/dsh-context-watchdog',
   '@muen/dsh-changes-card',
-  // dsh-draw joined 2026-11-10: a right-panel surface for the moments when a thing is
-  // too fiddly to describe — the person sketches, and the agent reads the shapes back
-  // as element summaries. The only shipped plugin whose Host half also serves a page
-  // (prepare-harness.sh copies its assets/), and the only one of these that registers
-  // agent tools rather than just a Client surface.
-  '@muen/dsh-draw',
 ]
 
 /**
@@ -65,11 +59,18 @@ const SHIPPED_PLUGINS = [
  * the native Work details feature, and turn-summary shadows the harness's own
  * `turn-process` node in a keyed slot (priority -1). Sources stay in
  * muen-plugins; they are simply not vendered into a build.
+ *
+ * `@muen/dsh-draw` retired 2026-12-28 on the founder's request ("it's not
+ * working, uninstall") from the shipped 0.2.14-dev line. The source stays in
+ * this repo's plugins/ and its vendored copy stays inside the app signature —
+ * dropping it from SHIPPED_PLUGINS would NOT retract it from an existing
+ * profile (the reconciler keeps unknown bundles), so it is listed here instead.
  */
 const RETIRED_PLUGINS = [
   '@muen/dsh-mitsumeru-appearance',
   '@muen/dsh-codex-fold',
   '@muen/dsh-turn-summary',
+  '@muen/dsh-draw',
 ]
 
 /**
